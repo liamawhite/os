@@ -13,6 +13,7 @@
     (import ./httpcore2.nix)
     (import ./mocket.nix)
     (import ./minikube.nix)
+    (import ./gfxstream.nix)
     (final: prev: {
       worktree = prev.callPackage ./worktree.nix { };
       workstreams = prev.callPackage ./workstreams.nix { };

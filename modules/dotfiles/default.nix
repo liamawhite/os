@@ -1,4 +1,4 @@
-{ user, root, pkgs, secretsFiles ? [], ... }:
+{ user, root, pkgs, secretsFiles ? [], enableWezterm ? true, ... }:
 
 {
   home-manager.users.${user} = { config, lib, ... }:
@@ -47,7 +47,6 @@
 
       home.file = {
         "${xdg_configHome}/starship.toml".source = useLocal "starship.toml";
-        "${xdg_configHome}/wezterm".source = useLocal "wezterm";
         "${xdg_configHome}/nvim".source = useLocal "nvim";
         "${xdg_configHome}/ghostty".source = useLocal "ghostty";
         "${xdg_configHome}/tmux".source = useLocal "tmux";
@@ -79,6 +78,8 @@
 
         # Secrets .env file (always created, even if empty)
         "${xdg_home}/.env".text = secretsContent;
+      } // lib.optionalAttrs enableWezterm {
+        "${xdg_configHome}/wezterm".source = useLocal "wezterm";
       };
     };
 }

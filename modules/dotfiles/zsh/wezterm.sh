@@ -2,6 +2,10 @@
 
 # shellcheck shell=bash
 
+if ! command -v wezterm >/dev/null 2>&1; then
+  return 0
+fi
+
 # This file hooks up shell integration for wezterm.
 # It is suitable for zsh and bash.
 #

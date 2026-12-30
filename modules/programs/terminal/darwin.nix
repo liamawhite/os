@@ -1,8 +1,8 @@
-{ user, pkgs, ... }:
+{ user, pkgs, enableWezterm ? true, ... }:
 
 {
   imports = [
-    (import ./default.nix { inherit user pkgs; })
+    (import ./default.nix { inherit user pkgs enableWezterm; })
   ];
 
   home-manager.users.${user} = { ... }: {

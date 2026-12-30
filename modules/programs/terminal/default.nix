@@ -1,10 +1,8 @@
-{ user, pkgs, ... }:
+{ user, pkgs, enableWezterm ? true, ... }:
 
 {
   home-manager.users.${user} = { ... }: {
     home.packages = with pkgs; [
-      wezterm
-
       bash-completion
       bat
       bottom
@@ -44,7 +42,7 @@
       yt-dlp
       zip
       zoxide
-    ];
+    ] ++ pkgs.lib.optional enableWezterm wezterm;
 
     programs.git = {
       enable = true;

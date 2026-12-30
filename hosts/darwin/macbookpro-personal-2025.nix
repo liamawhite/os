@@ -22,15 +22,16 @@ in
 
     # Development
     (modules /programs/llms/default.nix { inherit user pkgs; })
-    (modules /programs/development/cloud.nix { inherit user pkgs; })
+    (modules /programs/development/cloud.nix { inherit user pkgs; enableMinikube = false; })
     (modules /programs/development/ides.nix { inherit user pkgs; })
-    (modules /programs/development/vscode.nix { inherit user pkgs; })
     (modules /programs/development/agents.nix { inherit user pkgs; })
+    (modules /programs/development/game-development.nix { inherit user pkgs; })
 
     # Terminal and Dotfiles
-    (modules /programs/terminal/darwin.nix { inherit user pkgs; })
+    (modules /programs/terminal/darwin.nix { inherit user pkgs; enableWezterm = false; })
     (modules /dotfiles/default.nix {
       inherit user pkgs root;
+      enableWezterm = false;
       secretsFiles = [ ../../secrets/personal/openai.env ];
     })
 
@@ -41,7 +42,6 @@ in
     (modules /programs/slack/default.nix { inherit user pkgs; })
     (modules /programs/tailscale/default.nix { inherit user pkgs; })
     (modules /programs/browsers/chrome/default.nix { inherit user pkgs; })
-    (modules /programs/browsers/zen/darwin.nix { inherit user pkgs; })
     (modules /programs/productivity/default.nix { inherit user pkgs; })
   ];
 }

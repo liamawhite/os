@@ -1,4 +1,4 @@
-{ user, pkgs, ... }:
+{ user, pkgs, enableMinikube ? true, ... }:
 
 let
   fortio = pkgs.buildGoModule rec {
@@ -53,14 +53,13 @@ in
       kubelogin
       k9s
       istioctl
-      minikube
       podman
       qemu # required for podman
       skaffold
       skopeo
       terraform
       vcluster
-    ];
+    ] ++ pkgs.lib.optional enableMinikube minikube;
   };
 }
 

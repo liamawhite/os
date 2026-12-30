@@ -10,18 +10,56 @@ SYSTEM="darwinConfigurations.$FLAKE.system"
 echo "${YELLOW}Ensuring secrets are decrypted...${NC}"
 # Skip if git-crypt is not installed yet (first run)
 if command -v git-crypt >/dev/null 2>&1; then
-  # git-crypt unlock requires a clean working directory
-  # Stash changes if present, unlock, then restore
-  STASH_COUNT_BEFORE=$(git stash list | wc -l)
-  if ! git diff-index --quiet HEAD --; then
-    echo "${YELLOW}Temporarily stashing uncommitted changes (git-crypt unlock requires clean directory)...${NC}"
-    git stash -q
-  fi
-  git-crypt unlock
-  STASH_COUNT_AFTER=$(git stash list | wc -l)
-  if [ $STASH_COUNT_AFTER -gt $STASH_COUNT_BEFORE ]; then
-    echo "${YELLOW}Restoring uncommitted changes...${NC}"
-    git stash pop -q
+  CRYPT_KEY=$(git rev-parse --git-path git-crypt/keys/default)
+  CRYPT_SMUDGE=$(git config --local --get filter.git-crypt.smudge || true)
+  if [ -f "$CRYPT_KEY" ] && [ "$CRYPT_SMUDGE" = "git-crypt smudge" ]; then
+    echo "${GREEN}Secrets are already unlocked.${NC}"
+  else
+    OWN_STASH=
+    restore_stash() {
+      [ -n "$OWN_STASH" ] || return 0
+      stash_to_restore=$OWN_STASH
+      OWN_STASH=
+      echo "${YELLOW}Restoring uncommitted changes...${NC}"
+      if ! git stash apply --index "$stash_to_restore"; then
+        echo "Could not restore changes automatically; preserved stash $stash_to_restore. Resolve the conflicts before retrying." >&2
+        return 1
+      fi
+
+      # Locate this exact stash: never pop an unrelated existing stash.
+      stash_to_drop=$(git stash list --format='%gd %H' | while read -r stash_ref stash_oid; do
+        if [ "$stash_oid" = "$stash_to_restore" ]; then
+          printf '%s\n' "$stash_ref"
+          break
+        fi
+      done)
+      if [ -n "$stash_to_drop" ]; then
+        git stash drop "$stash_to_drop" >/dev/null || return 1
+      fi
+    }
+    cleanup() {
+      exit_status=$?
+      trap - EXIT HUP INT TERM
+      if ! restore_stash; then
+        exit_status=1
+      fi
+      exit "$exit_status"
+    }
+    trap cleanup EXIT
+    trap 'exit 129' HUP
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+
+    # git-crypt unlock requires a clean working directory. Restore our stash
+    # on success, unlock failure, or interruption, including its staged state.
+    if ! git diff-index --quiet HEAD --; then
+      echo "${YELLOW}Temporarily stashing uncommitted changes (git-crypt unlock requires clean directory)...${NC}"
+      git stash push -q -m "os switch: temporary git-crypt unlock"
+      OWN_STASH=$(git rev-parse --verify refs/stash)
+    fi
+    git-crypt unlock
+    restore_stash
+    trap - EXIT HUP INT TERM
   fi
 else
   echo "${YELLOW}git-crypt not found, skipping decryption (will be available after this build)${NC}"
