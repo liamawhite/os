@@ -25,6 +25,7 @@
       git-remote-gcrypt
       gnupg
       grpcurl
+      herdr
       inetutils
       moreutils
       nmap

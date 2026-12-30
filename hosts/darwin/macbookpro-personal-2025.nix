@@ -24,7 +24,7 @@ in
     (modules /programs/llms/default.nix { inherit user pkgs; })
     (modules /programs/development/cloud.nix { inherit user pkgs; enableMinikube = false; })
     (modules /programs/development/ides.nix { inherit user pkgs; })
-    (modules /programs/development/agents.nix { inherit user pkgs; })
+    (modules /programs/development/agents-personal.nix { inherit user pkgs; })
     (modules /programs/development/game-development.nix { inherit user pkgs; })
 
     # Terminal and Dotfiles
