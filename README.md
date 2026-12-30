@@ -34,8 +34,6 @@ nix --extra-experimental-features 'nix-command flakes' build .#darwinConfigurati
 sudo ./result/sw/bin/darwin-rebuild switch --flake .#macbookpro-personal-2025
 ```
 
-## Setup syncthing...
-
 ### Updating
 
 Once bootstrapped, you can just use `./switch`
