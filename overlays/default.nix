@@ -10,7 +10,6 @@
     (import ./blender.nix)
     (import ./minikube.nix)
     (import ./gfxstream.nix)
-    (import ./skip-language-tests.nix)
     (final: prev: {
       worktree = prev.callPackage ./worktree.nix { };
       workstreams = prev.callPackage ./workstreams.nix { };
