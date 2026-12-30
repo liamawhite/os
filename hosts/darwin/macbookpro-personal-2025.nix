@@ -31,7 +31,6 @@ in
     (modules /programs/terminal/darwin.nix { inherit user pkgs; enableWezterm = false; })
     (modules /dotfiles/default.nix {
       inherit user pkgs root;
-      enableWezterm = false;
       secretsFiles = [ ../../secrets/personal/openai.env ];
     })
 

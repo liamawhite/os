@@ -5,11 +5,10 @@
     home-manager = { url = "github:nix-community/home-manager"; inputs.nixpkgs.follows = "nixpkgs"; };
     darwin = { url = "github:LnL7/nix-darwin/master"; inputs.nixpkgs.follows = "nixpkgs"; };
     disko = { url = "github:nix-community/disko"; inputs.nixpkgs.follows = "nixpkgs"; };
-    licenser = { url = "github:liamawhite/licenser"; inputs.nixpkgs.follows = "nixpkgs"; };
     nix-ai-tools = { url = "github:numtide/nix-ai-tools"; inputs.nixpkgs.follows = "nixpkgs"; };
     mattpocock-skills = { url = "github:mattpocock/skills"; flake = false; };
   };
-  outputs = { self, darwin, home-manager, nixpkgs, disko, licenser, nix-ai-tools, mattpocock-skills }@inputs:
+  outputs = { self, darwin, home-manager, nixpkgs, disko, nix-ai-tools, mattpocock-skills }@inputs:
     let
       user = "liam";
       email = "liamawhite@gmail.com";

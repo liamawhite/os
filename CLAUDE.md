@@ -32,7 +32,7 @@ This is a personal macOS system configuration using Nix Flakes, nix-darwin, and 
 - **modules/**: Modular configuration components
   - **darwin/**: macOS-specific settings (user, home-manager integration)
   - **programs/**: Application configurations (development tools, terminal, GUI apps)
-  - **dotfiles/**: Managed dotfiles (nvim, wezterm, zsh, etc.)
+  - **dotfiles/**: Managed dotfiles (nvim, ghostty, zsh, etc.)
 - **apps/**: Build scripts for different architectures and hosts
 - **overlays/**: Package overlays (currently just licenser for custom packages)
 
@@ -51,7 +51,7 @@ This is a personal macOS system configuration using Nix Flakes, nix-darwin, and 
 
 ### Dotfiles Management
 - Dotfiles are managed in `modules/dotfiles/` and applied through Home Manager
-- Configuration files are organized by application (nvim, wezterm, zsh, aerospace, etc.)
+- Configuration files are organized by application (nvim, ghostty, zsh, aerospace, etc.)
 - The system uses different users per host and shared email "liamawhite@gmail.com"
 
 
@@ -59,7 +59,7 @@ This is a personal macOS system configuration using Nix Flakes, nix-darwin, and 
 - Automatic garbage collection (weekly)
 - Complete development environment with cloud tools, IDEs, and language servers
 - Window management via AeroSpace
-- Terminal setup with WezTerm, Neovim, and Zsh
+- Terminal setup with Ghostty, Neovim, and Zsh
 - AI development agents (Claude, etc.) integrated into workflow
 
 ## Important Instructions

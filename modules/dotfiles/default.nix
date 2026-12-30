@@ -1,4 +1,4 @@
-{ user, root, pkgs, secretsFiles ? [], enableWezterm ? true, ... }:
+{ user, root, pkgs, secretsFiles ? [], ... }:
 
 {
   home-manager.users.${user} = { config, lib, ... }:
@@ -78,8 +78,6 @@
 
         # Secrets .env file (always created, even if empty)
         "${xdg_home}/.env".text = secretsContent;
-      } // lib.optionalAttrs enableWezterm {
-        "${xdg_configHome}/wezterm".source = useLocal "wezterm";
       };
     };
 }
