@@ -28,15 +28,6 @@
             ./hosts/darwin/macbookpro-docusign-2025.nix
           ];
         };
-        macstudio-personal-2023 = darwin.lib.darwinSystem {
-          system = "aarch64-darwin";
-          specialArgs = inputs // { inherit user email; };
-          modules = [
-            home-manager.darwinModules.home-manager
-            ./overlays
-            ./hosts/darwin/macstudio-personal-2023.nix
-          ];
-        };
         macbookpro-personal-2025 = darwin.lib.darwinSystem {
           system = "aarch64-darwin";
           specialArgs = inputs // { inherit user email; };
