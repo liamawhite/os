@@ -28,7 +28,7 @@ in
     (modules /programs/development/game-development.nix { inherit user pkgs; })
 
     # Terminal and Dotfiles
-    (modules /programs/terminal/darwin.nix { inherit user pkgs; enableWezterm = false; })
+    (modules /programs/terminal/darwin.nix { inherit user pkgs; })
     (modules /dotfiles/default.nix {
       inherit user pkgs root;
       secretsFiles = [ ../../secrets/personal/openai.env ];

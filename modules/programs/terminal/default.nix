@@ -1,4 +1,4 @@
-{ user, pkgs, enableWezterm ? true, ... }:
+{ user, pkgs, ... }:
 
 {
   home-manager.users.${user} = { ... }: {
@@ -42,7 +42,7 @@
       yt-dlp
       zip
       zoxide
-    ] ++ pkgs.lib.optional enableWezterm wezterm;
+    ];
 
     programs.git = {
       enable = true;
