@@ -1,3 +1,7 @@
 result
 .luarc.json
 
+# Local Workstreams runtime state.
+/modules/dotfiles/workstreams/.catalog.lock
+/modules/dotfiles/workstreams/multiplexers/
+

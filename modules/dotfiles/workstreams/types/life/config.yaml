@@ -3,4 +3,4 @@ key: life
 name: life
 home:
     repository: gcrypt::https://github.com/liamawhite/life.git#main
-    path: /Users/liam/workstreams/life
+    path: ~/workstreams/life

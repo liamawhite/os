@@ -3,4 +3,4 @@ key: homelab
 name: homelab
 home:
     repository: https://github.com/liamawhite/homelab-development.git
-    path: /Users/liam/workstreams/homelab
+    path: ~/workstreams/homelab
