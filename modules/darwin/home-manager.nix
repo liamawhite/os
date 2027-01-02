@@ -21,15 +21,6 @@
         run /usr/bin/mdimport "$apps"
       '';
 
-      # mac-app-util launchers retain old store paths after package upgrades.
-      # Remove them only after Home Manager has installed the replacement apps.
-      home.activation.removeLegacyAppTrampolines = lib.hm.dag.entryAfter [ "copyApps" ] ''
-        legacyApps=${lib.escapeShellArg "${config.home.homeDirectory}/Applications/Home Manager Trampolines"}
-        if [[ -d "$legacyApps" && ! -L "$legacyApps" ]]; then
-          run rm -r -- "$legacyApps"
-        fi
-      '';
-
       home = {
         inherit stateVersion;
         enableNixpkgsReleaseCheck = false;

@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 let
   user = "liam.white";
@@ -45,7 +45,12 @@ in
   ];
 
   # Corporate Go module fetching must not affect personal machines.
-  nixpkgs.overlays = [ (import ../../overlays/go-proxy.nix) ];
+  nixpkgs.overlays = lib.mkMerge [
+    [ (import ../../overlays/go-proxy.nix) ]
+    # Zscaler blocks workstreams' Go modules; mkAfter so this replaces the
+    # source-built package from overlays/default.nix.
+    (lib.mkAfter [ (import ../../overlays/workstreams-binary.nix) ])
+  ];
 
   # Build an augmented CA bundle at switch time by appending any corporate
   # proxy root certs (e.g. Zscaler) from the macOS system keychain onto the
