@@ -1,0 +1,6 @@
+schema_version: 2
+key: life
+name: life
+home:
+    repository: gcrypt::https://github.com/liamawhite/life.git#main
+    path: /Users/liam/workstreams/life

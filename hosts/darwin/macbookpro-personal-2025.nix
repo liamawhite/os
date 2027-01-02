@@ -35,7 +35,10 @@ in
     })
 
     # GUI Applications
+    (modules /programs/homebrew/darwin.nix null)
+    (modules /programs/docker/darwin.nix null)
     (modules /programs/1password/darwin.nix null)
+    (modules /programs/google-drive/darwin.nix null)
     (modules /programs/design/default.nix { inherit user pkgs; })
     (modules /programs/obsidian/default.nix { inherit user pkgs; })
     (modules /programs/slack/default.nix { inherit user pkgs; })

@@ -38,6 +38,7 @@ in
     })
 
     # GUI Applications
+    (modules /programs/homebrew/darwin.nix null)
     (modules /programs/1password/darwin.nix null)
     (modules /programs/obsidian/default.nix { inherit user pkgs; })
     (modules /programs/productivity/default.nix { inherit user pkgs; })

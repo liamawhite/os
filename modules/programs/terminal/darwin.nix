@@ -5,6 +5,10 @@
     (import ./default.nix { inherit user pkgs; })
   ];
 
+  homebrew.casks = [
+    "ghostty"
+  ];
+
   home-manager.users.${user} = { ... }: {
     home.packages = with pkgs; [
       # GNU fixes for macOS

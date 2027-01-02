@@ -1,1 +1,6 @@
+schema_version: 2
+key: istio
 name: istio
+home:
+  repository: git@github.com:liamawhite/istio-development.git
+  path: ~/workstreams/istio

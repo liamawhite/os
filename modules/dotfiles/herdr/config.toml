@@ -5,6 +5,10 @@ onboarding = false
 name = "catppuccin"
 auto_switch = false
 
+[theme.custom]
+active_row_bg = "#45475a"
+selection_bg = "#585b70"
+
 [terminal]
 shell_mode = "auto"
 new_cwd = "follow"
@@ -45,6 +49,22 @@ key = "prefix+c"
 type = "popup"
 command = '"$HOME/bin/herdr-workstreams"'
 description = "select workstream"
+width = "80%"
+height = "80%"
+
+[[keys.command]]
+key = "alt+T"
+type = "popup"
+command = '"$HOME/bin/herdr-workstreams" feature'
+description = "select feature"
+width = "80%"
+height = "80%"
+
+[[keys.command]]
+key = "prefix+f"
+type = "popup"
+command = '"$HOME/bin/herdr-workstreams" feature'
+description = "select feature"
 width = "80%"
 height = "80%"
 
@@ -109,10 +129,17 @@ tab_bar_position = "top"
 status_indicators = "symbols"
 tab_bar_right_separator = " │ "
 tab_bar_right = [
+  { type = "command", command = '''"$HOME/bin/herdr-workstreams" --sync-sidebar''', interval_seconds = 1, timeout_seconds = 3 },
   { type = "command", command = "kubectl config current-context 2>/dev/null || printf 'no kube context\\n'", interval_seconds = 5, timeout_seconds = 2 },
   { type = "command", command = '''"$HOME/bin/tmux-cwd" "$HERDR_ACTIVE_PANE_CWD"''', interval_seconds = 5, timeout_seconds = 2 },
   { type = "datetime", format = "%Y-%m-%d  %H:%M" },
 ]
+
+[ui.sidebar.agents]
+rows = [["state_icon", "$workstream", { token = "$type", dim = true }], [{ token = "$feature", dim = true }]]
+
+[ui.sidebar.spaces]
+rows = [["state_icon", "$workstream", { token = "$type", dim = true }, "git_status"], [{ token = "$feature", dim = true }]]
 
 [session]
 resume_agents_on_restore = true

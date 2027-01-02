@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run in a Herdr popup. Workstreams reports its selection on stderr.
+# Bridge the Workstreams structured handoff to the existing Herdr popup.
 set -euo pipefail
 
 fail() {
@@ -14,55 +14,151 @@ fail() {
 herdr_bin="${HERDR_BIN_PATH:-herdr}"
 temp_dir=$(mktemp -d)
 trap 'rm -rf "$temp_dir"' EXIT
-
-# A FIFO lets us wait for tee, so even fast selections are fully captured.
-mkfifo "$temp_dir/stderr"
-tee "$temp_dir/selection" < "$temp_dir/stderr" >&2 &
-tee_pid=$!
-picker_status=0
-command workstreams "$@" 2> "$temp_dir/stderr" || picker_status=$?
-wait "$tee_pid"
-
-target_dir=$(sed -n 's/^WS_CHDIR://p' "$temp_dir/selection" | tail -n 1)
-if [[ -z "$target_dir" ]]; then
-    # Escape/Ctrl+C cancellation does not create a workspace.
+if [[ "${1:-}" == --sync-sidebar ]]; then
+    # Space rows cannot reference tabs directly. Publish the active feature as
+    # display metadata, including when tabs change outside the feature picker.
+    "$herdr_bin" api snapshot > "$temp_dir/snapshot.json"
+    # Keep ordinary spaces readable when the shared row layout uses tokens.
+    while IFS= read -r fallback; do
+        kind=$(jq -r '.kind' <<< "$fallback")
+        target_id=$(jq -r '.id' <<< "$fallback")
+        fallback_name=$(jq -r '.name' <<< "$fallback")
+        "$herdr_bin" "$kind" report-metadata "$target_id" --source workstreams-sidebar \
+            --token "workstream=$fallback_name" --token feature=root >/dev/null
+    done < <(jq -c '
+        .result.snapshot as $snapshot |
+        $snapshot.workspaces[] | select((.tokens.type // "") == "") | . as $workspace |
+        ({kind: "workspace", id: .workspace_id, name: .label, tokens},
+         ($snapshot.panes[] | select(.workspace_id == $workspace.workspace_id) |
+          {kind: "pane", id: .pane_id, name: $workspace.label, tokens})) |
+        select(.tokens.workstream != .name or .tokens.feature != "root") | del(.tokens)
+    ' "$temp_dir/snapshot.json")
+    command workstreams type list --json > "$temp_dir/types.json"
+    while IFS= read -r type_key; do
+        command workstreams list --type "$type_key" --json > "$temp_dir/catalog.json"
+        while IFS= read -r selection; do
+            label=$(jq -r '.type.name + "/" + .workstream.name' <<< "$selection")
+            workstream_name=$(jq -r '.workstream.name' <<< "$selection")
+            type_badge=$(jq -r '.type.name' <<< "$selection")
+            workstream_key=$(jq -r '.workstream.key' <<< "$selection")
+            command workstreams feature list --type "$type_key" --workstream "$workstream_key" --json > "$temp_dir/features.json"
+            while IFS= read -r workspace; do
+                workspace_id=$(jq -r '.workspace_id' <<< "$workspace")
+                active_tab_id=$(jq -r '.active_tab_id' <<< "$workspace")
+                tab_name=$(jq -r --arg id "$active_tab_id" '[.result.snapshot.tabs[] | select(.tab_id == $id) | .label][0] // ""' "$temp_dir/snapshot.json")
+                feature_name=$(jq -r --arg name "$tab_name" '[.[] | select(.feature.name == $name) | .feature.name] | if length == 1 then .[0] else "root" end' "$temp_dir/features.json")
+                previous_name=$(jq -r '.tokens.feature // ""' <<< "$workspace")
+                previous_workstream=$(jq -r '.tokens.workstream // ""' <<< "$workspace")
+                previous_type=$(jq -r '.tokens.type // ""' <<< "$workspace")
+                if [[ "$feature_name" != "$previous_name" || "$workstream_name" != "$previous_workstream" || "$type_badge" != "$previous_type" ]]; then
+                    metadata_args=(workspace report-metadata "$workspace_id" --source workstreams-sidebar
+                        --token "workstream=$workstream_name" --token "type=$type_badge" --token "feature=$feature_name")
+                    "$herdr_bin" "${metadata_args[@]}" >/dev/null
+                fi
+                # Each pane follows its own tab, even when another feature is
+                # active in this space. Keep CLI agent handles independent.
+                while IFS= read -r pane_update; do
+                    pane_id=$(jq -r '.pane_id' <<< "$pane_update")
+                    agent_name=$(jq -r '.name' <<< "$pane_update")
+                    pane_feature=$(jq -r '.feature' <<< "$pane_update")
+                    metadata_args=(pane report-metadata "$pane_id" --source workstreams-sidebar
+                        --token "workstream=$workstream_name" --token "type=$type_badge" --token "feature=$pane_feature")
+                    if [[ -n "$agent_name" ]]; then
+                        metadata_args+=(--display-agent "$agent_name" --token "workstreams_context=$agent_name")
+                    elif jq -e '.clear_name' <<< "$pane_update" >/dev/null; then
+                        metadata_args+=(--clear-display-agent --clear-token workstreams_context)
+                    fi
+                    "$herdr_bin" "${metadata_args[@]}" >/dev/null
+                done < <(jq -c --arg workspace "$workspace_id" --arg label "$label" --arg workstream "$workstream_name" --arg type "$type_badge" --slurpfile features "$temp_dir/features.json" '
+                    .result.snapshot as $snapshot |
+                    $snapshot.panes[] | select(.workspace_id == $workspace) | . as $pane |
+                    ([$snapshot.tabs[] | select(.tab_id == $pane.tab_id) | .label][0] // "") as $tab |
+                    [$features[0][] | select(.feature.name == $tab)] as $matches |
+                    (if ($matches | length) == 1 then $label + "/" + $tab else "" end) as $name |
+                    (if ($matches | length) == 1 then $tab else "root" end) as $feature |
+                    select(.tokens.workstream != $workstream or .tokens.type != $type or .tokens.feature != $feature or
+                           (if $name != "" then (.display_agent // "") != $name or (.tokens.workstreams_context // "") != $name
+                            else .tokens.workstreams_context != null end)) |
+                    {pane_id, name: $name, feature: $feature, clear_name: (.tokens.workstreams_context != null)}
+                ' "$temp_dir/snapshot.json")
+            done < <(jq -c --arg label "$label" '.result.snapshot.workspaces[] | select(.label == $label)' "$temp_dir/snapshot.json")
+        done < <(jq -c '.[]' "$temp_dir/catalog.json")
+    done < <(jq -r '.[].key' "$temp_dir/types.json")
+    exit 0
+fi
+# Delegate terminal management to adapter-enabled releases. Keep the legacy
+# handoff until the Nix package moves beyond dev2, then remove the fallback.
+if [[ "$(command workstreams --help)" == *--multiplexer* ]]; then
+    picker_status=0
+    command workstreams --multiplexer herdr "$@" || picker_status=$?
     case "$picker_status" in
         0|130) exit 0 ;;
         *) fail "Workstreams failed (exit $picker_status)." ;;
     esac
 fi
-[[ "$picker_status" == 0 ]] || fail "Workstreams failed (exit $picker_status)."
-[[ -d "$target_dir" ]] || fail "Selected directory no longer exists: $target_dir"
-target_dir=$(cd "$target_dir" && pwd -P)
-label=$(cd "$target_dir" && command workstreams current 2>/dev/null) || label=''
-[[ -n "$label" ]] || label="$target_dir"
-
-if ! "$herdr_bin" workspace list > "$temp_dir/workspaces.json"; then
-    fail 'Could not list Herdr workspaces.'
+if [[ "${1:-}" == feature && $# == 1 ]]; then
+    # Popup processes can inherit the server's environment, rather than the
+    # active pane's Workstreams context. Resolve the visible space explicitly.
+    "$herdr_bin" workspace list > "$temp_dir/workspaces.json" || fail 'Could not list Herdr workspaces.'
+    active_label=$(jq -er --arg id "${HERDR_ACTIVE_WORKSPACE_ID:-}" '
+        [.result.workspaces[] | select(if $id != "" then .workspace_id == $id else .focused end)] |
+        if length == 1 then .[0].label else error("No unique active workspace") end
+    ' "$temp_dir/workspaces.json") || fail 'Could not identify the active space.'
+    command workstreams type list --json > "$temp_dir/types.json" || fail 'Could not list workstream types.'
+    : > "$temp_dir/matches.jsonl"
+    while IFS= read -r type_key; do
+        command workstreams list --type "$type_key" --json > "$temp_dir/catalog.json" || fail 'Could not list workstreams.'
+        jq -c --arg label "$active_label" '.[] | select((.type.name + "/" + .workstream.name) == $label)' \
+            "$temp_dir/catalog.json" >> "$temp_dir/matches.jsonl"
+    done < <(jq -r '.[].key' "$temp_dir/types.json")
+    jq -se 'length == 1' "$temp_dir/matches.jsonl" >/dev/null || fail 'Select a workstream with Cmd+T before selecting a feature.'
+    type_key=$(jq -r '.type.key' "$temp_dir/matches.jsonl")
+    workstream_key=$(jq -r '.workstream.key' "$temp_dir/matches.jsonl")
+    set -- feature --type "$type_key" --workstream "$workstream_key"
 fi
-if ! workspace_id=$(python3 - "$label" "$temp_dir/workspaces.json" <<'PY'
-import json
-import sys
-
-try:
-    with open(sys.argv[2]) as stream:
-        response = json.load(stream)
-    matches = [w["workspace_id"] for w in response["result"]["workspaces"]
-               if w["label"] == sys.argv[1]]
-    if len(matches) > 1:
-        raise ValueError("Multiple Herdr workspaces have this label; rename duplicates first.")
-    if matches:
-        print(matches[0])
-except (OSError, ValueError, KeyError, TypeError) as error:
-    print(str(error), file=sys.stderr)
-    sys.exit(1)
-PY
-); then
-    fail 'Could not resolve the selected workstream.'
-fi
-
+picker_status=0
+command workstreams --context-file "$temp_dir/context.json" "$@" || picker_status=$?
+case "$picker_status" in
+    0) ;;
+    130) exit 0 ;;
+    *) fail "Workstreams failed (exit $picker_status)." ;;
+esac
+[[ -s "$temp_dir/context.json" ]] || exit 0
+jq -e '.schema_version == 1 and .selection.workstream != null' "$temp_dir/context.json" >/dev/null || fail 'Invalid workstream selection.'
+target_dir=$(jq -er '.cwd' "$temp_dir/context.json")
+[[ -d "$target_dir" ]] || fail "Home repository no longer exists: $target_dir"
+label=$(jq -er '.selection.type.name + "/" + .selection.workstream.name' "$temp_dir/context.json")
+"$herdr_bin" workspace list > "$temp_dir/workspaces.json" || fail 'Could not list Herdr workspaces.'
+workspace_id=$(jq -er --arg label "$label" '
+    [.result.workspaces[] | select(.label == $label) | .workspace_id] |
+    if length > 1 then error("Multiple workspaces have this label; rename duplicates first.")
+    elif length == 1 then .[0] else "" end
+' "$temp_dir/workspaces.json") || fail 'Could not resolve the selected workstream.'
 if [[ -n "$workspace_id" ]]; then
     "$herdr_bin" workspace focus "$workspace_id" >/dev/null || fail 'Could not focus the workspace.'
 else
-    "$herdr_bin" workspace create --cwd "$target_dir" --label "$label" --focus >/dev/null || fail 'Could not create the workspace.'
+    create_args=(workspace create --cwd "$target_dir" --label "$label" --focus)
+    while IFS= read -r -d '' context_key && IFS= read -r -d '' context_value; do
+        create_args+=(--env "$context_key=$context_value")
+    done < <(jq -j '.env | to_entries[] | .key, "\u0000", .value, "\u0000"' "$temp_dir/context.json")
+    "$herdr_bin" "${create_args[@]}" > "$temp_dir/created.json" || fail 'Could not create the workspace.'
+    workspace_id=$(jq -er '.result.workspace.workspace_id' "$temp_dir/created.json") || fail 'Missing created workspace ID.'
+fi
+if jq -e '.selection.feature != null' "$temp_dir/context.json" >/dev/null; then
+    feature_name=$(jq -er '.selection.feature.name' "$temp_dir/context.json")
+    "$herdr_bin" tab list --workspace "$workspace_id" > "$temp_dir/tabs.json" || fail 'Could not list feature tabs.'
+    tab_id=$(jq -er --arg label "$feature_name" '
+        [.result.tabs[] | select(.label == $label) | .tab_id] |
+        if length > 1 then error("Multiple tabs have this feature name; rename duplicates first.")
+        elif length == 1 then .[0] else "" end
+    ' "$temp_dir/tabs.json") || fail 'Could not resolve the selected feature tab.'
+    if [[ -n "$tab_id" ]]; then
+        "$herdr_bin" tab focus "$tab_id" >/dev/null || fail 'Could not focus the feature tab.'
+    else
+        create_args=(tab create --workspace "$workspace_id" --cwd "$target_dir" --label "$feature_name" --focus)
+        while IFS= read -r -d '' context_key && IFS= read -r -d '' context_value; do
+            create_args+=(--env "$context_key=$context_value")
+        done < <(jq -j '.env | to_entries[] | .key, "\u0000", .value, "\u0000"' "$temp_dir/context.json")
+        "$herdr_bin" "${create_args[@]}" >/dev/null || fail 'Could not create the feature tab.'
+    fi
 fi

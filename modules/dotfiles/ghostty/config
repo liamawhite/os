@@ -64,17 +64,28 @@ shell-integration-features = no-cursor,sudo,title
 
 # Multiplexer keybinds (Alt sequences for Herdr and the tmux fallback)
 keybind = cmd+w=esc:w
-keybind = cmd+digit_1=esc:1
-keybind = cmd+digit_2=esc:2
-keybind = cmd+digit_3=esc:3
-keybind = cmd+digit_4=esc:4
-keybind = cmd+digit_5=esc:5
-keybind = cmd+digit_6=esc:6
-keybind = cmd+digit_7=esc:7
-keybind = cmd+digit_8=esc:8
-keybind = cmd+digit_9=esc:9
+keybind = cmd+physical:one=esc:1
+keybind = cmd+physical:two=esc:2
+keybind = cmd+physical:three=esc:3
+keybind = cmd+physical:four=esc:4
+keybind = cmd+physical:five=esc:5
+keybind = cmd+physical:six=esc:6
+keybind = cmd+physical:seven=esc:7
+keybind = cmd+physical:eight=esc:8
+keybind = cmd+physical:nine=esc:9
+# Cmd+Option selects tabs; keep Cmd+Shift+3/4 available for macOS screenshots.
+keybind = cmd+alt+physical:one=text:\x011
+keybind = cmd+alt+physical:two=text:\x012
+keybind = cmd+alt+physical:three=text:\x013
+keybind = cmd+alt+physical:four=text:\x014
+keybind = cmd+alt+physical:five=text:\x015
+keybind = cmd+alt+physical:six=text:\x016
+keybind = cmd+alt+physical:seven=text:\x017
+keybind = cmd+alt+physical:eight=text:\x018
+keybind = cmd+alt+physical:nine=text:\x019
 keybind = cmd+f=esc:f
 keybind = cmd+t=esc:t
+keybind = cmd+shift+t=esc:T
 # Avoid ESC [ / ESC ], which introduce terminal control sequences.
 keybind = cmd+left_bracket=esc:p
 keybind = cmd+right_bracket=esc:n
